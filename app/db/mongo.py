@@ -3,6 +3,8 @@
 import os
 from motor.motor_asyncio import AsyncIOMotorClient
 
+DEFAULT_MONGO_URL = "mongodb://mongodb:27017/llm_gateway_db"
+
 class MongoDB:
     client: AsyncIOMotorClient = None
     db = None
@@ -10,7 +12,7 @@ class MongoDB:
 db_helper = MongoDB()
 
 async def connect_to_mongo():
-    mongo_url = os.getenv("MONGODB_URL", "mongodb://mongodb:27017/llm_gateway_db")
+    mongo_url = os.getenv("MONGODB_URL", DEFAULT_MONGO_URL)
 
     db_helper.client = AsyncIOMotorClient(
         mongo_url,

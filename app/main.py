@@ -3,7 +3,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
 
-from app.api.v1.endpoints import chat, analytics, auth
+from app.agents.runtime import agent_runtime
+from app.api.v1.endpoints import agents, chat, analytics, auth
 from app.middlewares.pii_middleware import PIIMaskingMiddleware
 from app.middlewares.rate_limit_middleware import RateLimitMiddleware
 from app.db.mongo import connect_to_mongo, close_mongo_connection
@@ -19,19 +20,17 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Share the upstream HTTP connection pool for the lifetime of the app."""
-    app.state.http_client = httpx.AsyncClient(
-        limits=httpx.Limits(
-            max_connections=100,
-            max_keepalive_connections=20
-        )
-    )
-
-    await connect_to_mongo()
-
-    yield
-
-    await app.state.http_client.aclose()
-    await close_mongo_connection()
+    async with httpx.AsyncClient(
+        limits=httpx.Limits(max_connections=100, max_keepalive_connections=20)
+    ) as http_client:
+        app.state.http_client = http_client
+        await connect_to_mongo()
+        try:
+            async with agent_runtime(http_client) as runs:
+                app.state.agent_runs = runs
+                yield
+        finally:
+            await close_mongo_connection()
 
 
 app = FastAPI(
@@ -64,3 +63,4 @@ async def health_check():
 app.include_router(chat.router, prefix="/api/v1/chat", tags=["Chat"])
 app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["Analytics"])
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])
+app.include_router(agents.router, prefix="/api/v1/agents", tags=["Agents"])

@@ -12,12 +12,24 @@ services:
     environment:
       - WATCHFILES_FORCE_POLLING=true
       - PYTHONUNBUFFERED=1
+      - AGENT_DATABASE_URL=${AGENT_DATABASE_URL:-postgresql://gateway:gateway_dev@agent-postgres:5432/agent_runs}
     volumes:
       - ./app:/code/app
     depends_on:
       - redis    
       - mongodb
       - qdrant
+    restart: always
+
+  agent-postgres:
+    image: postgres:16-alpine
+    profiles: ["agents"]
+    environment:
+      POSTGRES_DB: agent_runs
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: gateway_dev
+    volumes:
+      - agent_postgres_data:/var/lib/postgresql/data
     restart: always
 
   redis:
@@ -52,3 +64,4 @@ services:
 volumes:
   mongo_data:
   qdrant_data:
+  agent_postgres_data:

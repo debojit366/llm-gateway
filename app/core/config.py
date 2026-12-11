@@ -18,6 +18,10 @@ class Settings(BaseSettings):
         return "openrouter_v1_" + sha256(self.CHAT_MODEL.encode()).hexdigest()[:24]
     REDIS_URL: str = "redis://redis:6379/0"
     QDRANT_URL: str = "http://qdrant:6333"
+    AGENT_MODEL: str = ""
+    AGENT_DATABASE_URL: str = ""
+    AGENT_CARRIER_URL: str = ""
+    AGENT_CARRIER_TOKEN: str = ""
 
 
 settings = Settings()
