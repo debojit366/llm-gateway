@@ -13,18 +13,19 @@ RATE_LIMIT_MAX_REQUESTS = 10
 
 
 async def verify_api_key(api_key_header: str = Security(API_KEY_HEADER)) -> Dict[str, Any]:
+    """Resolve the gateway key to an active MongoDB user and apply that user's quota."""
     if not api_key_header:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="X-API-KEY header missing !"
         )
-        
+
     db = getattr(db_helper, "db", None)
     if db is None:
         raise HTTPException(status_code=500, detail="Database connection error")
-        
+
     user = await db.users.find_one({"api_key": api_key_header, "is_active": True})
-    
+
     if not user:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -35,5 +36,5 @@ async def verify_api_key(api_key_header: str = Security(API_KEY_HEADER)) -> Dict
     limit=30,
     window=60
 )
-        
-    return user 
+
+    return user

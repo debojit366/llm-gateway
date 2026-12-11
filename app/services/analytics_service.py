@@ -6,6 +6,7 @@ async def save_request_analytics(
     total_tokens: int = 0, prompt_tokens: int = 0, completion_tokens: int = 0,
     upstream_cost: float | None = None,
 ):
+    """Record usage after the response streams, using upstream cost when available."""
     db = getattr(db_helper, "db", None)
     if db is None:
         print("❌ Analytics Task: DB client missing")

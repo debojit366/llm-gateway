@@ -1,4 +1,5 @@
-# app/db/mongo.py
+"""Manage the shared MongoDB client for gateway keys and request analytics."""
+
 import os
 from motor.motor_asyncio import AsyncIOMotorClient
 
@@ -10,7 +11,7 @@ db_helper = MongoDB()
 
 async def connect_to_mongo():
     mongo_url = os.getenv("MONGODB_URL", "mongodb://mongodb:27017/llm_gateway_db")
-    
+
     db_helper.client = AsyncIOMotorClient(
         mongo_url,
         serverSelectionTimeoutMS=5000

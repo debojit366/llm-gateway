@@ -31,6 +31,7 @@ class OpenRouterProvider(BaseProvider):
         body["model"] = model_name
         openai_messages = body.get("messages", [])
         last_prompt = openai_messages[-1]["content"] if openai_messages else ""
+        # The cache key contains only the prompt. History and custom sampling bypass it.
         cacheable = (
             len(openai_messages) == 1
             and openai_messages[0]["role"] == "user"
@@ -44,6 +45,7 @@ class OpenRouterProvider(BaseProvider):
         if cacheable and last_prompt:
             cached_text, score = await check_semantic_cache(last_prompt)
             if cached_text:
+                # Use the same SSE format for cached and upstream responses.
                 async def cached_streamer():
                     yield create_openai_chunk(chunk_id, model_name, cached_text, finish_reason=None).encode("utf-8")
                     yield create_openai_chunk(chunk_id, model_name, "", finish_reason="stop").encode("utf-8")

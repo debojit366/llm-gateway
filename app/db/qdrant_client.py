@@ -1,10 +1,11 @@
-# app/db/qdrant_client.py
+"""Initialize the model-specific Qdrant collection for cached responses."""
+
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
 from app.core.config import settings
 
 COLLECTION_NAME = f"semantic_cache_{settings.cache_namespace}"
-VECTOR_SIZE = 768 
+VECTOR_SIZE = 768
 
 qdrant_client = QdrantClient(url=settings.QDRANT_URL)
 

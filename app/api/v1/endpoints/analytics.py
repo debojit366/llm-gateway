@@ -25,7 +25,7 @@ async def get_dashboard(
         if not user_id:
             raise HTTPException(401, "Invalid user")
 
-        # Clean & robust User ID matching (Supports String + ObjectId)
+        # Match both string IDs and ObjectIds so historical records appear in the dashboard.
         str_user_id = str(user_id)
         user_ids_to_match = [str_user_id]
         if ObjectId.is_valid(str_user_id):
@@ -74,7 +74,7 @@ async def get_dashboard(
         tokens_saved = savings_res[0]["tokens_saved"] if savings_res else 0
         cost_saved = round(savings_res[0]["cost_saved"], 8) if savings_res else 0.0
 
-        # ------------------ ⚡ TOP MODELS / MODEL DISTRIBUTION FIX ------------------
+        # Group historical usage by model, including cached requests.
         top_models_pipeline = [
             {"$match": match_filter},
             {
@@ -113,7 +113,6 @@ async def get_dashboard(
                 "requests": total_requests,
                 "value": total_requests
             }]
-        # -------------------------------------------------------------------------
 
         # Daily Trends (Last 7 Days)
         seven_days_ago = datetime.combine(now.date() - timedelta(days=6), time.min)

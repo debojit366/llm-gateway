@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from app.core.config import settings
 
 class OpenRouterClient:
+    """Open the upstream chat stream and handle HTTP errors before SSE begins."""
     def __init__(self, api_key: str):
         self.api_key = api_key
         self.base_url = settings.OPENROUTER_BASE_URL.rstrip("/")

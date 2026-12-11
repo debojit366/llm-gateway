@@ -15,8 +15,10 @@ async def check_rate_limit(
     limit: int,
     window: int
 ):
+    """Count requests in a sliding window using a Redis sorted set per rate-limit key."""
     current_time = time.time()
 
+    # Remove expired timestamps, count the current request, and refresh the key expiry.
     pipe = r.pipeline()
 
     pipe.zremrangebyscore(

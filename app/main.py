@@ -18,7 +18,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
+    """Share the upstream HTTP connection pool for the lifetime of the app."""
     app.state.http_client = httpx.AsyncClient(
         limits=httpx.Limits(
             max_connections=100,
@@ -30,7 +30,6 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    # Shutdown
     await app.state.http_client.aclose()
     await close_mongo_connection()
 
@@ -49,6 +48,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Starlette runs the last registered middleware first. Rate-limit chat before masking.
 app.add_middleware(PIIMaskingMiddleware)
 app.add_middleware(RateLimitMiddleware)
 

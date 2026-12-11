@@ -9,10 +9,12 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     OPENROUTER_API_KEY: str = ""
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
+    # A class variable keeps the chat model fixed even when .env contains CHAT_MODEL.
     CHAT_MODEL: ClassVar[str] = "meta/muse-ember-1.1:free"
 
     @property
     def cache_namespace(self) -> str:
+        # Both cache layers use this namespace to isolate responses by model.
         return "openrouter_v1_" + sha256(self.CHAT_MODEL.encode()).hexdigest()[:24]
     REDIS_URL: str = "redis://redis:6379/0"
     QDRANT_URL: str = "http://qdrant:6333"

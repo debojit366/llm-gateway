@@ -1,4 +1,5 @@
-# app/services/cache_service.py
+"""Look up cached responses in Redis and Qdrant."""
+
 import redis.asyncio as aioredis
 import hashlib
 import uuid
@@ -18,13 +19,15 @@ def get_prompt_hash(prompt: str) -> str:
     return hashlib.md5(prompt.strip().lower().encode("utf-8")).hexdigest()
 
 def get_point_id(prompt_hash: str) -> str:
+    """Reuse the same Qdrant UUID when updating an existing prompt."""
     return str(uuid.uuid5(uuid.NAMESPACE_DNS, prompt_hash))
 
 async def check_semantic_cache(prompt: str, threshold: float = 0.88):
+    """Return a cached response and similarity score, or a miss with score zero."""
     prompt_clean = prompt.strip().lower()
     prompt_hash = get_prompt_hash(prompt_clean)
 
-
+    # Redis handles normalized exact matches without an embedding request.
     try:
         cached_response = await redis_client.get(f"cache:{settings.cache_namespace}:exact:{prompt_hash}")
         if cached_response:
@@ -41,6 +44,7 @@ async def check_semantic_cache(prompt: str, threshold: float = 0.88):
             return None, 0.0
 
 
+        # Qdrant uses a synchronous client. Run its I/O off the event loop.
         loop = asyncio.get_running_loop()
         results = await loop.run_in_executor(
             None,
@@ -59,6 +63,7 @@ async def check_semantic_cache(prompt: str, threshold: float = 0.88):
             if score >= threshold:
                 cached_text = best_match.payload.get("response_text")
 
+                # Promote a semantic match so a repeated prompt can use Redis.
                 try:
                     await redis_client.setex(f"cache:{settings.cache_namespace}:exact:{prompt_hash}", 86400, cached_text)
                 except Exception:
@@ -74,6 +79,7 @@ async def check_semantic_cache(prompt: str, threshold: float = 0.88):
 
 
 async def save_to_semantic_cache(prompt: str, response_text: str):
+    """Write a completed response to Redis and store its prompt vector in Qdrant."""
     if not prompt.strip() or not response_text.strip():
         return
 

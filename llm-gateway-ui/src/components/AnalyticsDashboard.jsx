@@ -48,7 +48,7 @@ const AnalyticsDashboard = ({ baseUrl, apiKey }) => {
     Misses: data.daily_trends.misses[index] || 0,
   })) || [];
 
-  // Model distribution fallback array
+  // Accept both current and older analytics response fields.
   const modelsData = data?.top_models || data?.model_distribution || [];
 
   return (

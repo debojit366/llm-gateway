@@ -36,6 +36,7 @@ export default function App() {
       return;
     }
 
+    // Each request sends the conversation as message history.
     const history = [...messages, { role: 'user', content }];
     setMessages(history);
     setDraft('');
@@ -75,6 +76,7 @@ export default function App() {
         while (!complete) {
           const { value, done } = await reader.read();
           if (done) break;
+          // A transport chunk can end mid-event. Keep the tail for the next read.
           buffer += value;
           const events = buffer.split(/\r?\n\r?\n/);
           buffer = events.pop();
@@ -94,6 +96,7 @@ export default function App() {
       }
     } catch (err) {
       setError(err.message);
+      // Restore the conversation and keep the failed prompt ready to resend.
       setMessages(messages);
       setDraft(content);
     } finally {
