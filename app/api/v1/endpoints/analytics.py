@@ -1,3 +1,4 @@
+from app.core.config import settings
 from fastapi import APIRouter, Query, HTTPException, Depends
 from app.db.mongo import db_helper
 from app.core.security import verify_api_key
@@ -107,8 +108,8 @@ async def get_dashboard(
         # Complete fallback object if no models are logged yet
         if not top_models:
             top_models = [{
-                "model": "gemini-2.5-flash",
-                "name": "gemini-2.5-flash",
+                "model": settings.CHAT_MODEL,
+                "name": settings.CHAT_MODEL,
                 "requests": total_requests,
                 "value": total_requests
             }]

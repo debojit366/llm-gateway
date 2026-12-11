@@ -1,1 +1,55 @@
-@import "tailwindcss";
+:root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; color: #eff4f2; background: #101716; }
+.workspace { display: grid; grid-template-columns: 218px minmax(0, 1fr); height: 100dvh; }
+.rail { display: flex; flex-direction: column; gap: 36px; padding: 24px 16px 18px; background: #0c1211; border-right: 1px solid #263430; }
+.brand, .rail button, .new-chat { display: flex; align-items: center; gap: 10px; }
+.brand { font-size: 16px; font-weight: 700; padding: 0 4px; white-space: nowrap; }
+.brand-icon, .welcome-icon { display: grid; place-items: center; color: #8ce1bf; background: #1e3c33; border: 1px solid #31594b; }
+.brand-icon { width: 34px; height: 34px; border-radius: 10px; }
+.rail nav { display: grid; gap: 6px; }
+.rail button, .new-chat { border-radius: 9px; padding: 10px 12px; color: #b1c0bb; cursor: pointer; font-size: 14px; }
+.rail button:hover, .rail button.selected, .new-chat:hover { color: #d8f7e9; background: #20342e; }
+.settings-toggle { margin-top: auto; }
+.panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px clamp(16px, 4vw, 40px); border-bottom: 1px solid #263430; }
+.topbar h1 { font-size: 17px; font-weight: 650; }
+.topbar p, .hint, .waiting { font-size: 12px; color: #a1b2ac; }
+.new-chat { border: 1px solid #354740; white-space: nowrap; }
+.connection { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 16px clamp(16px, 4vw, 40px); background: #17211e; border-bottom: 1px solid #263430; }
+.connection label { display: grid; gap: 5px; flex: 1 1 180px; font-size: 13px; }
+.connection input { width: 100%; border: 1px solid #3a4c45; border-radius: 8px; padding: 8px 10px; background: #101716; }
+.connection button, .composer button { background: #8ce1bf; color: #10251c; border-radius: 9px; cursor: pointer; font-weight: 700; }
+.connection button { padding: 8px 16px; }
+.transcript, .analytics-scroll { flex: 1; min-height: 0; overflow: auto; }
+.analytics-loading { padding: 24px; }
+.transcript { padding: 28px 18px 14px; }
+.chat-width { width: min(100%, 720px); margin: auto; }
+.welcome { margin: clamp(12px, 8vh, 80px) auto 0; text-align: center; }
+.welcome-icon { width: 54px; height: 54px; border-radius: 16px; margin: 0 auto 18px; }
+.welcome h2 { font-size: clamp(26px, 4vw, 40px); font-weight: 650; letter-spacing: -.035em; }
+.welcome p { margin-top: 6px; color: #a1b2ac; }
+.prompts { display: grid; gap: 8px; margin: 24px auto 0; max-width: 450px; }
+.prompts button { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; text-align: left; color: #d6e5df; border: 1px solid #34443e; background: #17211e; border-radius: 10px; cursor: pointer; font-size: 14px; }
+.prompts button:hover { border-color: #8ce1bf; }
+.prompts svg { flex: none; transform: rotate(45deg); color: #8ce1bf; }
+.message { margin-bottom: 20px; }
+.message.user { margin-left: auto; width: fit-content; max-width: 85%; }
+.message-label { color: #a1b2ac; margin-bottom: 5px; font-size: 12px; font-weight: 650; }
+.message-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; padding: 12px 15px; border: 1px solid #2a3a34; border-radius: 12px; background: #17211e; }
+.message.user .message-body { background: #20382f; }
+.composer-area { padding: 12px 18px; }
+.composer { display: flex; align-items: end; gap: 8px; padding: 9px; border: 1px solid #40544c; border-radius: 15px; background: #17211e; }
+.composer:focus-within { border-color: #8ce1bf; }
+.composer textarea { flex: 1; min-width: 0; resize: none; outline: none; padding: 7px; }
+.composer button { display: grid; place-items: center; width: 36px; height: 36px; flex: none; }
+.workspace button:disabled { cursor: default; opacity: .45; }
+.workspace :is(button, input):focus-visible { outline: 2px solid #8ce1bf; outline-offset: 2px; }
+.hint { text-align: center; margin-top: 7px; }
+.chat-error { color: #ffc5bd; margin-bottom: 8px; font-size: 14px; }
+@media (max-width: 680px) {
+  .workspace { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .rail { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 5px 14px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid #263430; }
+  .rail nav { display: flex; }
+  .rail button { padding: 7px 8px; }
+  .settings-toggle { margin: 0; }
+  .hint { display: none; }
+}

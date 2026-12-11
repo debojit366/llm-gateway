@@ -24,23 +24,23 @@ async def check_semantic_cache(prompt: str, threshold: float = 0.88):
     prompt_clean = prompt.strip().lower()
     prompt_hash = get_prompt_hash(prompt_clean)
 
-    # LAYER 1: Redis exact match
+
     try:
-        cached_response = await redis_client.get(f"cache:exact:{prompt_hash}")
+        cached_response = await redis_client.get(f"cache:{settings.cache_namespace}:exact:{prompt_hash}")
         if cached_response:
             print("🔥 [REDIS EXACT CACHE HIT]")
             return cached_response, 1.0
     except Exception as e:
         print(f"⚠️ Redis read error: {e}")
 
-    # LAYER 2: Qdrant semantic vector lookup
+
     try:
         query_vector = await get_embedding(prompt_clean)
         if not query_vector:
             print("⚠️ Embedding generation failed, skipping semantic cache.")
             return None, 0.0
 
-        # Run synchronous Qdrant call in threadpool to prevent event loop blocking
+
         loop = asyncio.get_running_loop()
         results = await loop.run_in_executor(
             None,
@@ -60,7 +60,7 @@ async def check_semantic_cache(prompt: str, threshold: float = 0.88):
                 cached_text = best_match.payload.get("response_text")
 
                 try:
-                    await redis_client.setex(f"cache:exact:{prompt_hash}", 86400, cached_text)
+                    await redis_client.setex(f"cache:{settings.cache_namespace}:exact:{prompt_hash}", 86400, cached_text)
                 except Exception:
                     pass
 
@@ -79,10 +79,10 @@ async def save_to_semantic_cache(prompt: str, response_text: str):
 
     prompt_clean = prompt.strip().lower()
     prompt_hash = get_prompt_hash(prompt_clean)
-    point_id = get_point_id(prompt_hash)  
+    point_id = get_point_id(prompt_hash)
 
     try:
-        await redis_client.setex(f"cache:exact:{prompt_hash}", 86400, response_text)
+        await redis_client.setex(f"cache:{settings.cache_namespace}:exact:{prompt_hash}", 86400, response_text)
         print(f"💾 [REDIS CACHE SAVED] Hash: {prompt_hash}")
 
         embedding = await get_embedding(prompt_clean)
@@ -95,11 +95,11 @@ async def save_to_semantic_cache(prompt: str, response_text: str):
                     collection_name=COLLECTION_NAME,
                     points=[
                         PointStruct(
-                            id=point_id,         
+                            id=point_id,
                             vector=embedding,
                             payload={
                                 "prompt": prompt,
-                                "prompt_hash": prompt_hash, 
+                                "prompt_hash": prompt_hash,
                                 "response_text": response_text
                             }
                         )

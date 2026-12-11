@@ -1,22 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, BarChart, Bar } from 'recharts';
 import { Calendar, Cpu, DollarSign, Activity, Zap } from 'lucide-react';
 
-const AnalyticsDashboard = () => {
+const AnalyticsDashboard = ({ baseUrl, apiKey }) => {
   const [range, setRange] = useState('today');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchAnalytics = async (selectedRange) => {
+  const fetchAnalytics = useCallback(async (selectedRange) => {
     setLoading(true);
     try {
-      const manualApiKey = import.meta.env.VITE_LLM_GATEWAY_API_KEY;
+      if (!baseUrl || !apiKey) throw new Error("Enter your gateway URL and API key in Connection.");
       
-      const response = await fetch(`http://localhost:8000/api/v1/analytics/dashboard?range_param=${selectedRange}`, {
+      const response = await fetch(`${baseUrl}/api/v1/analytics/dashboard?range_param=${selectedRange}`, {
         method: "GET",
         headers: {
-          "X-API-Key": manualApiKey, 
+          "X-API-Key": apiKey,
           "Content-Type": "application/json"
         }
       });
@@ -30,14 +30,14 @@ const AnalyticsDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [baseUrl, apiKey]);
 
   useEffect(() => {
     fetchAnalytics(range);
     
     const interval = setInterval(() => fetchAnalytics(range), 10000);
     return () => clearInterval(interval);
-  }, [range]);
+  }, [range, fetchAnalytics]);
 
   if (loading && !data) return <div className="text-white p-6">Loading dynamic metrics...</div>;
   if (error) return <div className="text-red-400 p-6">Error: {error}</div>;

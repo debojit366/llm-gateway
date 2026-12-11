@@ -16,7 +16,8 @@ services:
       - ./app:/code/app
     depends_on:
       - redis    
-      - mongodb     
+      - mongodb
+      - qdrant
     restart: always
 
   redis:

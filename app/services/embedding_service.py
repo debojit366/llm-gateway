@@ -1,26 +1,22 @@
-import asyncio
-from google import genai
+import logging
+
+import httpx
+
 from app.core.config import settings
 
-client = genai.Client(api_key=settings.GEMINI_API_KEY)
+logger = logging.getLogger(__name__)
 
-async def get_embedding(text: str) -> list:
+
+async def get_embedding(text: str) -> list[float] | None:
     try:
-        result = await asyncio.to_thread(
-            client.models.embed_content,
-            model="gemini-embedding-2",
-            contents=text,
-            config={"output_dimensionality": 768}
-        )
-
-        if hasattr(result, 'embeddings') and result.embeddings:
-            return result.embeddings[0].values
-        elif hasattr(result, 'embedding') and result.embedding:
-            return result.embedding.values
-        else:
-            print(f"⚠️ Unexpected Response Structure: {dir(result)}")
-            return None
-
-    except Exception as e:
-        print(f"❌ Embedding Generation Error: {e}")
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(
+                f"{settings.OPENROUTER_BASE_URL.rstrip('/')}/embeddings",
+                headers={"Authorization": f"Bearer {settings.OPENROUTER_API_KEY}"},
+                json={"model": "openai/text-embedding-3-small", "input": text, "dimensions": 768},
+            )
+            response.raise_for_status()
+            return response.json()["data"][0]["embedding"]
+    except (httpx.HTTPError, ValueError, KeyError, IndexError):
+        logger.warning("OpenRouter embedding request failed")
         return None

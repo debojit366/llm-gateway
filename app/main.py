@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Intelligent Gemini AI Gateway",
+    title="OpenRouter Chat Gateway",
     version="1.0.0",
     lifespan=lifespan
 )
@@ -57,7 +57,7 @@ app.add_middleware(RateLimitMiddleware)
 async def health_check():
     return {
         "status": "healthy",
-        "provider": "gemini-active"
+        "provider": "openrouter"
     }
 
 
