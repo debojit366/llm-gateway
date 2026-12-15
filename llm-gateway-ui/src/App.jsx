@@ -13,7 +13,7 @@ const prompts = [
 export default function App() {
   const [view, setView] = useState('chat');
   const [showSettings, setShowSettings] = useState(false);
-  const [baseUrl, setBaseUrl] = useState('http://localhost:8000');
+  const [baseUrl, setBaseUrl] = useState(import.meta.env.VITE_GATEWAY_SAME_ORIGIN === 'true' ? window.location.origin : 'http://localhost:8000');
   const [apiKey, setApiKey] = useState(import.meta.env.VITE_LLM_GATEWAY_API_KEY || '');
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');

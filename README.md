@@ -13,6 +13,41 @@ matching and Qdrant semantic matching with embeddings through OpenRouter. Each c
 In the root `.env` file, set `OPENROUTER_API_KEY`. Run `docker compose up --build`.
 The gateway listens on port 8000. Run `npm install` and `npm run dev` from `llm-gateway-ui` to open the chat and analytics frontend. Enter your gateway API key in Connection.
 
+## Public demo
+
+Open [the public gateway UI](https://absolve-daylong-deniable.ngrok-free.dev)
+and enter an existing gateway API key under **Connection**. The gateway URL
+is filled in automatically. The tunnel forwards chat, analytics, and health
+requests to FastAPI on the host PC. To create a key, the host operator can use
+`POST /api/v1/auth/register` in the [local API docs](http://localhost:8000/docs).
+
+The frontend, FastAPI, Redis, MongoDB, and Qdrant run on the host PC. The link
+is available while the PC is awake and online and Docker, the frontend server,
+and ngrok are running. A locked screen is fine. See the
+[ngrok Free plan limits](https://ngrok.com/docs/pricing-limits/free-plan-limits)
+for usage quotas and the browser warning.
+
+### Start the public demo on Windows
+
+Set up the root `.env` as for local development and configure an
+[ngrok agent authtoken](https://ngrok.com/docs/gateway/agent/authtokens).
+From the repository root in PowerShell, run:
+
+```powershell
+docker compose up -d --build
+npm.cmd --prefix llm-gateway-ui ci
+$env:VITE_GATEWAY_SAME_ORIGIN = 'true'
+$env:VITE_LLM_GATEWAY_API_KEY = ''
+npm.cmd --prefix llm-gateway-ui run build
+npm.cmd --prefix llm-gateway-ui run preview -- --host 127.0.0.1 --port 5174 --strictPort
+```
+
+In another terminal, start ngrok and share the HTTPS URL it prints:
+
+```powershell
+ngrok http http://127.0.0.1:5174 --host-header=127.0.0.1:5174 --inspect=false
+```
+
 ## Order support agent
 
 Set `AGENT_MODEL` in `.env` to an OpenRouter model that supports tool calls. Set
