@@ -11,14 +11,9 @@ const AnalyticsDashboard = ({ baseUrl, apiKey }) => {
   const fetchAnalytics = useCallback(async (selectedRange) => {
     setLoading(true);
     try {
-      if (!baseUrl || !apiKey) throw new Error("Enter your gateway URL and API key in Connection.");
-      
       const response = await fetch(`${baseUrl}/api/v1/analytics/dashboard?range_param=${selectedRange}`, {
-        method: "GET",
-        headers: {
-          "X-API-Key": apiKey,
-          "Content-Type": "application/json"
-        }
+        headers: apiKey ? { "X-API-Key": apiKey } : {},
+        credentials: apiKey ? 'omit' : 'same-origin',
       });
       
       if (!response.ok) throw new Error(`Dashboard metrics pull failed! Status: ${response.status}`);

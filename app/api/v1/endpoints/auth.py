@@ -1,10 +1,17 @@
 import secrets
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field , EmailStr
 from app.db.mongo import db_helper
 from datetime import datetime
+from app.core.security import verify_api_key
 
 router = APIRouter()
+
+
+@router.get("/key")
+async def check_key(response: Response, user: dict = Depends(verify_api_key)):
+    response.headers["Cache-Control"] = "no-store"
+    return {"name": user["username"]}
 
 class UserRegisterRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=50)

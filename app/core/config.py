@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEY: str = ""
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     # A class variable keeps the chat model fixed even when .env contains CHAT_MODEL.
-    CHAT_MODEL: ClassVar[str] = "meta/muse-ember-1.1:free"
+    CHAT_MODEL: ClassVar[str] = "nvidia/nemotron-3.5-lightning:free"
 
     @property
     def cache_namespace(self) -> str:
@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     AGENT_DATABASE_URL: str = ""
     AGENT_CARRIER_URL: str = ""
     AGENT_CARRIER_TOKEN: str = ""
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
+    GOOGLE_REDIRECT_URI: str = "http://127.0.0.1:5173/api/v1/auth/google/callback"
 
 
 settings = Settings()

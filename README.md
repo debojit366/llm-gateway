@@ -1,6 +1,6 @@
 # OpenRouter Chat Gateway
 
-The async FastAPI gateway serves Meta Muse Ember 1.1 Free (`meta/muse-ember-1.1:free`) through OpenRouter at
+The async FastAPI gateway serves NVIDIA Nemotron 3.5 Lightning Free (`nvidia/nemotron-3.5-lightning:free`) through OpenRouter at
 `POST /api/v1/chat/completions`. Send your messages directly.
 Responses stream over SSE. Authenticate gateway requests with `X-API-KEY`.
 
@@ -11,13 +11,22 @@ matching and Qdrant semantic matching with embeddings through OpenRouter. Each c
 ## Run locally
 
 In the root `.env` file, set `OPENROUTER_API_KEY`. Run `docker compose up --build`.
-The gateway listens on port 8000. Run `npm install` and `npm run dev` from `llm-gateway-ui` to open the chat and analytics frontend. Enter your gateway API key in Connection.
+The gateway listens on port 8000. Run `npm install` and `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort` from `llm-gateway-ui`, then open [the login page](http://127.0.0.1:5173/). Sign in with an existing gateway API key or configure Google sign-in below.
+
+## Google sign-in
+
+1. Configure Branding and Audience in [Google Auth Platform](https://console.cloud.google.com/auth/overview). If your audience is External and the app is in Testing, add the Google accounts that should be able to sign in as test users.
+2. Create an OAuth client of type **Web application**. Add `http://127.0.0.1:5173/api/v1/auth/google/callback` under **Authorized redirect URIs**. The server-side flow does not require an Authorized JavaScript origin.
+3. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` in the root `.env`. Keep the client secret in the backend environment. Run `docker compose up -d --force-recreate gateway` to apply the settings.
+4. Open the login page and select **Continue with Google**. Google sign-in creates its own gateway account. To see history associated with an existing API key, sign in with that key.
+
+For an HTTPS deployment, use the public frontend origin in `GOOGLE_REDIRECT_URI`, keep the `/api/v1/auth/google/callback` path, and add that exact URI to the Google client. The frontend host must proxy the auth, chat, and analytics routes to the gateway, as the Vite dev and preview servers do locally.
 
 ## Public demo
 
 Open [the public gateway UI](https://absolve-daylong-deniable.ngrok-free.dev)
-and enter an existing gateway API key under **Connection**. The gateway URL
-is filled in automatically. The tunnel forwards chat, analytics, and health
+and sign in with an existing gateway API key. The gateway URL
+is filled in automatically. The tunnel forwards sign-in, chat, analytics, and health
 requests to FastAPI on the host PC. To create a key, the host operator can use
 `POST /api/v1/auth/register` in the [local API docs](http://localhost:8000/docs).
 
@@ -36,8 +45,6 @@ From the repository root in PowerShell, run:
 ```powershell
 docker compose up -d --build
 npm.cmd --prefix llm-gateway-ui ci
-$env:VITE_GATEWAY_SAME_ORIGIN = 'true'
-$env:VITE_LLM_GATEWAY_API_KEY = ''
 npm.cmd --prefix llm-gateway-ui run build
 npm.cmd --prefix llm-gateway-ui run preview -- --host 127.0.0.1 --port 5174 --strictPort
 ```

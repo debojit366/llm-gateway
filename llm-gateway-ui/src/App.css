@@ -8,17 +8,30 @@
 .rail nav { display: grid; gap: 6px; }
 .rail button, .new-chat { border-radius: 9px; padding: 10px 12px; color: #b1c0bb; cursor: pointer; font-size: 14px; }
 .rail button:hover, .rail button.selected, .new-chat:hover { color: #d8f7e9; background: #20342e; }
-.settings-toggle { margin-top: auto; }
+.account-menu { margin-top: auto; min-width: 0; }
+.account-menu > span { display: block; overflow: hidden; padding: 0 12px 4px; color: #a1b2ac; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px clamp(16px, 4vw, 40px); border-bottom: 1px solid #263430; }
 .topbar h1 { font-size: 17px; font-weight: 650; }
 .topbar p, .hint, .waiting { font-size: 12px; color: #a1b2ac; }
 .new-chat { border: 1px solid #354740; white-space: nowrap; }
-.connection { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 16px clamp(16px, 4vw, 40px); background: #17211e; border-bottom: 1px solid #263430; }
-.connection label { display: grid; gap: 5px; flex: 1 1 180px; font-size: 13px; }
-.connection input { width: 100%; border: 1px solid #3a4c45; border-radius: 8px; padding: 8px 10px; background: #101716; }
-.connection button, .composer button { background: #8ce1bf; color: #10251c; border-radius: 9px; cursor: pointer; font-weight: 700; }
-.connection button { padding: 8px 16px; }
+.login-page { display: grid; min-height: 100dvh; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 0%, #1d352c, #101716 66%); }
+.login-card { width: min(100%, 440px); padding: clamp(24px, 6vw, 44px); border: 1px solid #34473e; border-radius: 20px; background: #131e1a; box-shadow: 0 20px 70px #070c0a80; }
+.login-card .brand { padding: 0; }
+.login-card h1 { margin-top: 28px; font-size: 36px; font-weight: 650; letter-spacing: -.04em; }
+.login-description { margin: 4px 0 24px; color: #a1b2ac; font-size: 14px; }
+.login-form, .login-form label { display: grid; gap: 12px; }
+.login-form label { gap: 6px; font-size: 14px; }
+.login-form input { width: 100%; padding: 10px 12px; border: 1px solid #42584e; border-radius: 9px; background: #101716; }
+.login-form summary { width: fit-content; cursor: pointer; font-size: 13px; color: #b3c6bd; }
+.login-form details label { margin-top: 8px; }
+.login-google, .login-form button { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 9px; font-size: 14px; font-weight: 650; }
+.login-google { border: 1px solid #587168; background: #22372f; }
+.login-google:hover { background: #2b453b; }
+.login-divider { margin: 16px 0; color: #a1b2ac; font-size: 13px; }
+.login-form button, .composer button { background: #8ce1bf; color: #10251c; border-radius: 9px; cursor: pointer; font-weight: 700; }
+.login-form button:disabled { opacity: .55; cursor: wait; }
+.login-page :focus-visible { outline: 2px solid #8ce1bf; outline-offset: 3px; }
 .transcript, .analytics-scroll { flex: 1; min-height: 0; overflow: auto; }
 .analytics-loading { padding: 24px; }
 .transcript { padding: 28px 18px 14px; }
@@ -50,6 +63,7 @@
   .rail { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 5px 14px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid #263430; }
   .rail nav { display: flex; }
   .rail button { padding: 7px 8px; }
-  .settings-toggle { margin: 0; }
+  .account-menu { margin: 0 0 0 auto; }
+  .account-menu > span { max-width: 180px; }
   .hint { display: none; }
 }

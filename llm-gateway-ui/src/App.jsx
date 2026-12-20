@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowUp, BarChart3, Command, MessageSquare, Plus, Settings2 } from 'lucide-react';
+import { ArrowUp, BarChart3, Command, LogOut, MessageSquare, Plus } from 'lucide-react';
+import Login from './components/Login';
 import './App.css';
 
 const AnalyticsDashboard = lazy(() => import('./components/AnalyticsDashboard'));
@@ -11,16 +12,55 @@ const prompts = [
 ];
 
 export default function App() {
+  const [account, setAccount] = useState(null);
+  const [googleSignIn, setGoogleSignIn] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function restoreSession() {
+      try {
+        const response = await fetch('/api/v1/auth/session', { signal: controller.signal });
+        if (!response.ok) return;
+        const session = await response.json();
+        setGoogleSignIn(session.google_sign_in);
+        if (session.user) setAccount({ name: session.user.name, endpoint: '', apiKey: '' });
+      } catch {
+        // API-key sign-in can still connect to a separately hosted gateway.
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    restoreSession();
+    return () => controller.abort();
+  }, []);
+
+  if (!account) return <Login busy={loading} googleSignIn={googleSignIn} onLogin={setAccount} />;
+  return <Workspace account={account} onLogout={() => setAccount(null)} />;
+}
+
+function Workspace({ account, onLogout }) {
+  const { name, endpoint, apiKey } = account;
   const [view, setView] = useState('chat');
-  const [showSettings, setShowSettings] = useState(false);
-  const [baseUrl, setBaseUrl] = useState(import.meta.env.VITE_GATEWAY_SAME_ORIGIN === 'true' ? window.location.origin : 'http://localhost:8000');
-  const [apiKey, setApiKey] = useState(import.meta.env.VITE_LLM_GATEWAY_API_KEY || '');
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const end = useRef(null);
-  const endpoint = baseUrl.trim().replace(/\/+$/, '');
+  const [logoutError, setLogoutError] = useState('');
+
+  async function logout() {
+    if (!apiKey) {
+      try {
+        const response = await fetch('/api/v1/auth/logout', { method: 'POST' });
+        if (!response.ok) throw new Error();
+      } catch {
+        setLogoutError('Could not sign out. Try again.');
+        return;
+      }
+    }
+    onLogout();
+  }
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
@@ -29,12 +69,6 @@ export default function App() {
   async function send(text) {
     const content = text.trim();
     if (!content || pending) return;
-    if (!apiKey.trim() || !endpoint) {
-      setDraft(content);
-      setShowSettings(true);
-      setError('Enter your gateway URL and API key to send a message.');
-      return;
-    }
 
     // Each request sends the conversation as message history.
     const history = [...messages, { role: 'user', content }];
@@ -61,7 +95,8 @@ export default function App() {
     try {
       const response = await fetch(endpoint + '/api/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-API-KEY': apiKey.trim() },
+        headers: { 'Content-Type': 'application/json', ...(apiKey && { 'X-API-KEY': apiKey }) },
+        credentials: apiKey ? 'omit' : 'same-origin',
         body: JSON.stringify({ messages: history }),
       });
       if (!response.ok) {
@@ -112,20 +147,17 @@ export default function App() {
           <button className={view === 'chat' ? 'selected' : ''} onClick={() => setView('chat')} aria-current={view === 'chat' ? 'page' : undefined}><MessageSquare size={18} /> Chat</button>
           <button className={view === 'analytics' ? 'selected' : ''} onClick={() => setView('analytics')} aria-current={view === 'analytics' ? 'page' : undefined}><BarChart3 size={18} /> Analytics</button>
         </nav>
-        <button className="settings-toggle" onClick={() => setShowSettings(!showSettings)} aria-expanded={showSettings}><Settings2 size={18} /> Connection</button>
+        <div className="account-menu">
+          <span title={name}>{name}</span>
+          <button onClick={logout}><LogOut size={17} /> Sign out</button>
+          {logoutError && <p className="chat-error" role="alert">{logoutError}</p>}
+        </div>
       </aside>
       <main className="panel">
         <header className="topbar">
-          <div><h1>{view === 'chat' ? 'Chat' : 'Analytics'}</h1>{view === 'chat' && <p>Meta Muse Ember 1.1</p>}</div>
+          <div><h1>{view === 'chat' ? 'Chat' : 'Analytics'}</h1>{view === 'chat' && <p>NVIDIA Nemotron 3.5 Lightning</p>}</div>
           {view === 'chat' && <button className="new-chat" disabled={pending} onClick={() => { setMessages([]); setDraft(''); setError(''); }}><Plus size={17} /> New chat</button>}
         </header>
-        {showSettings && (
-          <form className="connection" onSubmit={(event) => { event.preventDefault(); setShowSettings(false); setError(''); }}>
-            <label>Gateway URL<input type="url" required value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} /></label>
-            <label>Gateway API key<input type="password" required value={apiKey} placeholder="gw_…" onChange={(event) => setApiKey(event.target.value)} /></label>
-            <button type="submit">Done</button>
-          </form>
-        )}
         {view === 'analytics' ? <div className="analytics-scroll"><Suspense fallback={<p className="waiting analytics-loading" role="status">Loading analytics?</p>}><AnalyticsDashboard baseUrl={endpoint} apiKey={apiKey.trim()} /></Suspense></div> : (
           <>
             <section className="transcript" aria-label="Conversation" aria-busy={pending}>
@@ -137,7 +169,7 @@ export default function App() {
                   <div className="prompts">{prompts.map((prompt) => <button key={prompt} onClick={() => send(prompt)}>{prompt}<ArrowUp size={15} /></button>)}</div>
                 </div>}
                 {messages.map((message, index) => <article key={index} className={'message ' + message.role}>
-                  <div className="message-label">{message.role === 'user' ? 'You' : 'Muse Ember'}</div>
+                  <div className="message-label">{message.role === 'user' ? 'You' : 'Nemotron'}</div>
                   <div className="message-body">{message.content}</div>
                 </article>)}
                 {pending && messages.at(-1)?.role === 'user' && <p className="waiting" role="status">Waiting for a response…</p>}
@@ -148,7 +180,7 @@ export default function App() {
               <div className="chat-width">
                 {error && <p className="chat-error" role="alert">{error}</p>}
                 <form className="composer" onSubmit={(event) => { event.preventDefault(); send(draft); }}>
-                  <textarea aria-label="Message" rows={2} placeholder="Message Muse Ember…" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
+                  <textarea aria-label="Message" rows={2} placeholder="Message Nemotron…" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                       event.preventDefault();
                       send(draft);

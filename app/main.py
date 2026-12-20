@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 
 from app.agents.runtime import agent_runtime
-from app.api.v1.endpoints import agents, chat, analytics, auth
+from app.api.v1.endpoints import agents, chat, analytics, auth, google_auth
 from app.middlewares.pii_middleware import PIIMaskingMiddleware
 from app.middlewares.rate_limit_middleware import RateLimitMiddleware
 from app.db.mongo import connect_to_mongo, close_mongo_connection
@@ -42,7 +42,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -63,4 +63,5 @@ async def health_check():
 app.include_router(chat.router, prefix="/api/v1/chat", tags=["Chat"])
 app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["Analytics"])
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])
+app.include_router(google_auth.router, prefix="/api/v1/auth", tags=["Authentication"])
 app.include_router(agents.router, prefix="/api/v1/agents", tags=["Agents"])
