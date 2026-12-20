@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ArrowRight, Command } from 'lucide-react';
+import { ArrowRight, BarChart3, Eye, EyeOff, GitBranch, KeyRound, MessageSquare } from 'lucide-react';
 
 export default function Login({ busy, googleSignIn, onLogin }) {
   const [apiKey, setApiKey] = useState('');
   const [gateway, setGateway] = useState(window.location.origin);
   const [pending, setPending] = useState(false);
+  const [showKey, setShowKey] = useState(false);
   const [error, setError] = useState(() => (
     new URLSearchParams(window.location.search).has('login_error')
       ? 'Google sign-in could not be completed. Try again.' : ''
@@ -43,23 +44,39 @@ export default function Login({ busy, googleSignIn, onLogin }) {
 
   return (
     <main className="login-page">
+      <aside className="login-overview" aria-label="About LLM Gateway">
+        <div className="brand"><span className="brand-icon"><GitBranch size={21} /></span> LLM Gateway</div>
+        <div className="login-overview-content">
+          <h2>One workspace for AI chat and usage.</h2>
+          <div className="login-features">
+            <div><MessageSquare size={17} /> Chat with routed models</div>
+            <div><BarChart3 size={17} /> Track usage and cache performance</div>
+          </div>
+        </div>
+      </aside>
       <section className="login-card" aria-labelledby="login-title">
-        <div className="brand"><span className="brand-icon"><Command size={19} /></span> LLM Gateway</div>
+        <div className="login-form-icon"><KeyRound size={21} /></div>
         <h1 id="login-title">Sign in</h1>
-        <p className="login-description">Access your chat workspace and usage analytics.</p>
+        <p className="login-description">Choose how you’d like to access your workspace.</p>
         {busy ? <p role="status">Checking your session…</p> : <>
           {googleSignIn && <>
-            <a className="login-google" href={googleSignIn}>Continue with Google <ArrowRight size={17} /></a>
+            <a className="login-google" href={googleSignIn}><span className="google-mark" aria-hidden="true">G</span> Continue with Google <ArrowRight size={17} /></a>
             <div className="login-divider">or use a gateway API key</div>
           </>}
           <form className="login-form" onSubmit={login}>
-            <label>Gateway API key<input type="password" required autoComplete="off" placeholder="gw_…" value={apiKey} onChange={(event) => setApiKey(event.target.value)} /></label>
+            <div className="key-field">
+              <label htmlFor="gateway-api-key">Gateway API key</label>
+              <div className="key-input">
+                <input id="gateway-api-key" type={showKey ? 'text' : 'password'} required autoComplete="off" spellCheck={false} autoCapitalize="none" placeholder="gw_…" value={apiKey} onChange={(event) => setApiKey(event.target.value)} />
+                <button type="button" className="key-visibility" aria-label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}>{showKey ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+              </div>
+            </div>
             <details>
-              <summary>Gateway connection</summary>
+              <summary>Use a different gateway URL</summary>
               <label>Gateway URL<input type="url" required value={gateway} onChange={(event) => setGateway(event.target.value)} /></label>
             </details>
             {error && <p className="chat-error" role="alert">{error}</p>}
-            <button type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in with API key'} <ArrowRight size={17} /></button>
+            <button type="submit" className="login-submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in with API key'} <ArrowRight size={17} /></button>
           </form>
         </>}
       </section>
