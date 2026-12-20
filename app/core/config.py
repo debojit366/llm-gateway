@@ -1,6 +1,8 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from hashlib import sha256
-from typing import ClassVar
+from typing import ClassVar, Literal
+
+from pydantic import Field
 
 
 class Settings(BaseSettings):
@@ -11,11 +13,20 @@ class Settings(BaseSettings):
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     # A class variable keeps the chat model fixed even when .env contains CHAT_MODEL.
     CHAT_MODEL: ClassVar[str] = "nvidia/nemotron-3.5-lightning:free"
+    ROUTING_MODE: Literal["off", "shadow", "live"] = "shadow"
+    ROUTING_METHOD: Literal["rules", "mf"] = "rules"
+    ROUTING_THRESHOLD: float = Field(default=0.5, ge=0, le=1)
+    ROUTING_LIGHT_MODEL: ClassVar[str] = "liquid/lfm-3-1.7b:free"
+    ROUTING_EVAL_MODEL: ClassVar[str] = "google/gemma-4-26b-a4b-it:free"
 
     @property
     def cache_namespace(self) -> str:
+        return self.model_cache_namespace(self.CHAT_MODEL)
+
+    @staticmethod
+    def model_cache_namespace(model: str) -> str:
         # Both cache layers use this namespace to isolate responses by model.
-        return "openrouter_v1_" + sha256(self.CHAT_MODEL.encode()).hexdigest()[:24]
+        return "openrouter_v1_" + sha256(model.encode()).hexdigest()[:24]
     REDIS_URL: str = "redis://redis:6379/0"
     QDRANT_URL: str = "http://qdrant:6333"
     AGENT_MODEL: str = ""

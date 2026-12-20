@@ -7,6 +7,7 @@ redis
 flake8
 motor
 numpy
+safetensors>=0.4,<1
 presidio-analyzer
 presidio-anonymizer
 spacy

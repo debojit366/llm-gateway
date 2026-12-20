@@ -22,6 +22,16 @@ The gateway listens on port 8000. Run `npm install` and `npm run dev -- --host 1
 
 For an HTTPS deployment, use the public frontend origin in `GOOGLE_REDIRECT_URI`, keep the `/api/v1/auth/google/callback` path, and add that exact URI to the Google client. The frontend host must proxy the auth, chat, and analytics routes to the gateway, as the Vite dev and preview servers do locally.
 
+## Chat model routing
+
+The default `ROUTING_MODE=shadow` logs which model the router selected while Nemotron still answers. With `ROUTING_METHOD=rules`, short transformation prompts can select Liquid LFM3 1.7B. Other prompts and multi-turn conversations select Nemotron. This method runs locally and produces a reason rather than a score.
+
+Set `ROUTING_METHOD=mf` to use the published [RouteLLM matrix-factorization checkpoint](https://huggingface.co/routellm/mf_gpt4_augmented) and a score threshold (`ROUTING_THRESHOLD`, default `0.5`). This method downloads the pinned checkpoint on first use and sends eligible prompts, after PII masking, to [OpenRouter's billable embedding endpoint](https://openrouter.ai/openai/text-embedding-3-small). Higher thresholds send fewer requests to Nemotron. Calibrate on your prompts before enabling live routing.
+
+Set `ROUTING_MODE=live` to use the selected model or `off` to disable routing. A pre-stream provider failure such as a rate limit on LFM3 retries once on Nemotron. Chat responses expose the selected and serving models in `X-Gateway-Routing`; MongoDB usage records include the decision. The Redis and Qdrant cache keys are scoped to the serving model.
+
+Run the 15-prompt decision benchmark with `docker compose exec -T gateway python -m app.routing_benchmark`. It reports the evaluation target, selection, score when available, and planned serving model. It makes no chat completions. Add `--compare` to generate Nemotron and Gemma replies for the five harder prompts and record outcomes and latency for review. Gemma is excluded from live selection while it is being evaluated.
+
 ## Public demo
 
 Open [the public gateway UI](https://absolve-daylong-deniable.ngrok-free.dev)

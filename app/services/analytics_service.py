@@ -5,6 +5,7 @@ async def save_request_analytics(
     user_id: str, client_ip: str, model: str, prompt: str, cache_hit: bool = False,
     total_tokens: int = 0, prompt_tokens: int = 0, completion_tokens: int = 0,
     upstream_cost: float | None = None,
+    routing: dict | None = None,
 ):
     """Record usage after the response streams, using upstream cost when available."""
     db = getattr(db_helper, "db", None)
@@ -31,6 +32,8 @@ async def save_request_analytics(
             "cost_usd": cost_usd,
         }
 
+        if routing is not None:
+            log_entry["routing"] = routing
         await db.logs.insert_one(log_entry)
         print(f"✅ [ANALYTICS LOGGED] Cache Hit: {cache_hit} | Tokens: {total_tokens} | Cost: ${cost_usd:.8f}")
 

@@ -49,13 +49,16 @@ async def get_dashboard(
         total_hits = await db.logs.count_documents({**match_filter, "cache_hit": True})
         hit_rate = round((total_hits * 100 / total_requests), 2) if total_requests else 0.0
 
-        # Total cached prompts count directly from Qdrant
+        # Include the caches for both models that can serve chat.
         try:
             loop = asyncio.get_running_loop()
-            qdrant_info = await loop.run_in_executor(
-                None, lambda: qdrant_client.get_collection(COLLECTION_NAME)
+            collections = {COLLECTION_NAME, f"semantic_cache_{settings.model_cache_namespace(settings.ROUTING_LIGHT_MODEL)}"}
+            existing = await loop.run_in_executor(None, qdrant_client.get_collections)
+            cache_counts = await asyncio.gather(
+                *(loop.run_in_executor(None, qdrant_client.get_collection, collection.name)
+                  for collection in existing.collections if collection.name in collections)
             )
-            total_cached_prompts = qdrant_info.points_count
+            total_cached_prompts = sum(info.points_count or 0 for info in cache_counts)
         except Exception:
             total_cached_prompts = 0
 

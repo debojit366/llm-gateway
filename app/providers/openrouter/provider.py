@@ -1,4 +1,5 @@
 from fastapi import HTTPException
+import json
 from app.providers.base_provider import BaseProvider
 import uuid
 
@@ -9,6 +10,7 @@ from app.services.cache_service import check_semantic_cache
 from app.providers.openrouter.utils import create_openai_chunk
 from app.providers.openrouter.parser import OpenRouterParser
 from app.services.analytics_service import save_request_analytics
+from app.services.chat_routing import route_chat
 from app.core.config import settings
 
 
@@ -27,9 +29,10 @@ class OpenRouterProvider(BaseProvider):
         body = payload.model_dump(exclude_none=True)
         body["stream"] = True
         body["usage"] = {"include": True}
-        model_name = settings.CHAT_MODEL
-        body["model"] = model_name
         openai_messages = body.get("messages", [])
+        http_client = request.app.state.http_client
+        model_name, routing = await route_chat(openai_messages, http_client)
+        body["model"] = model_name
         last_prompt = openai_messages[-1]["content"] if openai_messages else ""
         # The cache key contains only the prompt. History and custom sampling bypass it.
         cacheable = (
@@ -43,7 +46,7 @@ class OpenRouterProvider(BaseProvider):
         chunk_id = f"chatcmpl-{uuid.uuid4().hex[:12]}"
 
         if cacheable and last_prompt:
-            cached_text, score = await check_semantic_cache(last_prompt)
+            cached_text, score = await check_semantic_cache(last_prompt, model=model_name)
             if cached_text:
                 # Use the same SSE format for cached and upstream responses.
                 async def cached_streamer():
@@ -52,16 +55,26 @@ class OpenRouterProvider(BaseProvider):
                     yield b"data: [DONE]\n\n"
 
                 background_tasks.add_task(
-                    save_request_analytics, user_id, client_ip, f"{model_name}-cached", last_prompt, True, len(cached_text) // 4
+                    save_request_analytics, user_id, client_ip, model_name, last_prompt, True, len(cached_text) // 4,
+                    routing=routing,
                 )
                 print(f"⚡ [CACHE STREAMED - OPENROUTER] Match score: {score:.4f}")
-                return StreamingResponse(cached_streamer(), media_type="text/event-stream")
+                return StreamingResponse(
+                    cached_streamer(), media_type="text/event-stream",
+                    headers=routing_headers(model_name, routing),
+                )
 
         client = OpenRouterClient(api_key=settings.OPENROUTER_API_KEY)
-        upstream_response = await client.generate(
-            http_client=request.app.state.http_client,
-            payload=body,
-        )
+        try:
+            upstream_response = await client.generate(http_client=http_client, payload=body)
+        except HTTPException as error:
+            if model_name == settings.CHAT_MODEL or error.status_code not in (404, 429, 500, 502, 503, 504):
+                raise
+            model_name = settings.CHAT_MODEL
+            body["model"] = model_name
+            routing["served_model"] = model_name
+            routing["fallback"] = error.status_code
+            upstream_response = await client.generate(http_client=http_client, payload=body)
         parser = OpenRouterParser()
 
         return StreamingResponse(
@@ -73,7 +86,16 @@ class OpenRouterProvider(BaseProvider):
                 cacheable=cacheable,
                 user_id=user_id,
                 client_ip=client_ip,
+                routing=routing,
             ),
             status_code=upstream_response.status_code,
             media_type="text/event-stream",
+            headers=routing_headers(model_name, routing),
         )
+
+
+def routing_headers(model: str, routing: dict | None) -> dict:
+    headers = {"X-Gateway-Model": model}
+    if routing is not None:
+        headers["X-Gateway-Routing"] = json.dumps(routing, separators=(",", ":"))
+    return headers
