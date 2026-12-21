@@ -1,3 +1,4 @@
+from hashlib import sha256
 from fastapi import Security, HTTPException, Request, status
 from fastapi.security.api_key import APIKeyHeader
 from app.db.mongo import db_helper
@@ -7,15 +8,15 @@ from app.services.rate_limiter import check_rate_limit
 
 API_KEY_HEADER = APIKeyHeader(name="X-API-KEY", auto_error=False)
 
-RATE_LIMIT_WINDOW = 60
-RATE_LIMIT_MAX_REQUESTS = 10
-
-
+def api_key_digest(key: str) -> str:
+    return sha256(key.encode()).hexdigest()
 
 async def verify_api_key(request: Request, api_key_header: str = Security(API_KEY_HEADER)) -> Dict[str, Any]:
     """Resolve the caller's gateway key or browser session and apply their quota."""
-    if api_key_header:
-        identity = {"api_key": api_key_header}
+    if api_key_header is not None:
+        if not 0 < len(api_key_header) <= 256:
+            raise HTTPException(status_code=403, detail="Invalid credentials or deactivated account.")
+        identity = {"$or": [{"api_key_hash": api_key_digest(api_key_header)}, {"api_key": api_key_header}]}
     else:
         user_id = await session_user_id(request)
         if not user_id:

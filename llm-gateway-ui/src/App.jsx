@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowUp, ArrowUpRight, BarChart3, Braces, Check, Copy, GitBranch, Layers3, LogOut, MessageSquare, PenLine, Plus, Square, Workflow } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, BarChart3, Braces, Check, Copy, GitBranch, KeyRound, Layers3, LogOut, MessageSquare, PenLine, Plus, Square, Workflow } from 'lucide-react';
 import Login from './components/Login';
+import ApiKeys from './components/ApiKeys';
 import './App.css';
 
 const AnalyticsDashboard = lazy(() => import('./components/AnalyticsDashboard'));
@@ -78,9 +79,12 @@ export default function App() {
         if (!response.ok) return;
         const session = await response.json();
         setGoogleSignIn(session.google_sign_in);
-        if (session.user) setAccount({ name: session.user.name, endpoint: '', apiKey: '' });
+        if (session.user) {
+          if (window.location.pathname === '/create-account') window.history.replaceState(null, '', '/');
+          setAccount(session.user);
+        }
       } catch {
-        // API-key sign-in can still connect to a separately hosted gateway.
+        // Keep the sign-in form available so the user can retry.
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -94,7 +98,7 @@ export default function App() {
 }
 
 function Workspace({ account, onLogout }) {
-  const { name, endpoint, apiKey } = account;
+  const { name } = account;
   const [view, setView] = useState('chat');
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
@@ -108,14 +112,12 @@ function Workspace({ account, onLogout }) {
   const [logoutError, setLogoutError] = useState('');
 
   async function logout() {
-    if (!apiKey) {
-      try {
-        const response = await fetch('/api/v1/auth/logout', { method: 'POST' });
-        if (!response.ok) throw new Error();
-      } catch {
-        setLogoutError('Could not sign out. Try again.');
-        return;
-      }
+    try {
+      const response = await fetch('/api/v1/auth/logout', { method: 'POST' });
+      if (!response.ok) throw new Error();
+    } catch {
+      setLogoutError('Could not sign out. Try again.');
+      return;
     }
     onLogout();
   }
@@ -158,10 +160,9 @@ function Workspace({ account, onLogout }) {
     }
 
     try {
-      const response = await fetch(endpoint + '/api/v1/chat/completions', {
+      const response = await fetch('/api/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(apiKey && { 'X-API-KEY': apiKey }) },
-        credentials: apiKey ? 'omit' : 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }),
         signal: controller.signal,
       });
@@ -217,6 +218,7 @@ function Workspace({ account, onLogout }) {
         <nav aria-label="Workspace">
           <button className={view === 'chat' ? 'selected' : ''} onClick={() => setView('chat')} aria-current={view === 'chat' ? 'page' : undefined}><MessageSquare size={18} /> <span>Chat</span></button>
           <button className={view === 'analytics' ? 'selected' : ''} onClick={() => setView('analytics')} aria-current={view === 'analytics' ? 'page' : undefined}><BarChart3 size={18} /> <span>Analytics</span></button>
+          <button className={view === 'keys' ? 'selected' : ''} onClick={() => setView('keys')} aria-current={view === 'keys' ? 'page' : undefined}><KeyRound size={18} /> <span>API keys</span></button>
         </nav>
         <div className="account-menu">
           <span className="account-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
@@ -227,10 +229,12 @@ function Workspace({ account, onLogout }) {
       </aside>
       <main className="panel">
         <header className="topbar">
-          <div><h1>{view === 'chat' ? 'Chat' : 'Analytics'}</h1></div>
+          <div><h1>{{ chat: 'Chat', analytics: 'Analytics', keys: 'API keys' }[view]}</h1></div>
           {view === 'chat' && <button className="new-chat" disabled={pending} onClick={() => { setMessages([]); setDraft(''); setError(''); composer.current?.focus(); }}><Plus size={17} /> New chat</button>}
         </header>
-        {view === 'analytics' ? <div className="analytics-scroll"><Suspense fallback={<p className="waiting analytics-loading" role="status">Loading analytics…</p>}><AnalyticsDashboard baseUrl={endpoint} apiKey={apiKey.trim()} /></Suspense></div> : (
+        {view === 'analytics' && <div className="analytics-scroll"><Suspense fallback={<p className="waiting analytics-loading" role="status">Loading analytics…</p>}><AnalyticsDashboard /></Suspense></div>}
+        {view === 'keys' && <div className="analytics-scroll"><ApiKeys /></div>}
+        {view === 'chat' && (
           <>
             <section className={'transcript' + (messages.length ? '' : ' empty-transcript')} aria-label="Conversation" aria-busy={pending} ref={transcript} onScroll={() => {
               const { scrollHeight, scrollTop, clientHeight } = transcript.current;

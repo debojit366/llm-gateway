@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { ArrowRight, BarChart3, Eye, EyeOff, GitBranch, KeyRound, MessageSquare } from 'lucide-react';
 
 export default function Login({ busy, googleSignIn, onLogin }) {
-  const [apiKey, setApiKey] = useState('');
-  const [gateway, setGateway] = useState(window.location.origin);
+  const creating = window.location.pathname === '/create-account';
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [pending, setPending] = useState(false);
-  const [showKey, setShowKey] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(() => (
     new URLSearchParams(window.location.search).has('login_error')
       ? 'Google sign-in could not be completed. Try again.' : ''
@@ -16,25 +18,20 @@ export default function Login({ busy, googleSignIn, onLogin }) {
     setError('');
     setPending(true);
     try {
-      const url = new URL(gateway.trim());
-      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-        throw new Error('Enter an HTTP or HTTPS gateway URL.');
-      }
-      const endpoint = url.href.replace(/\/+$/, '');
-      const key = apiKey.trim();
-      if (!key) throw new Error('Enter your gateway API key.');
-      const response = await fetch(`${endpoint}/api/v1/auth/key`, {
-        credentials: 'omit',
-        redirect: 'error',
-        headers: { 'X-API-KEY': key },
+      if (creating && password !== confirmation) throw new Error('Passwords do not match.');
+      const response = await fetch('/api/v1/auth/' + (creating ? 'accounts' : 'login'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
       });
-      if (response.status === 401 || response.status === 403) throw new Error('This gateway API key is invalid or inactive.');
-      if (response.status === 429) throw new Error('Too many requests. Try again in a minute.');
-      if (!response.ok) throw new Error('Could not sign in to the gateway. Check the URL and try again.');
-      const { name } = await response.json();
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(typeof result?.detail === 'string' ? result.detail : 'Could not continue. Check your username and password.');
+      }
+      const { name } = result || {};
       if (!name) throw new Error('The gateway returned an invalid sign-in response.');
-      window.history.replaceState(null, '', window.location.pathname);
-      onLogin({ endpoint, apiKey: key, name });
+      window.history.replaceState(null, '', '/');
+      onLogin({ name });
     } catch (err) {
       setError(err instanceof TypeError ? 'Could not reach the gateway. Check the URL and try again.' : err.message);
     } finally {
@@ -56,28 +53,29 @@ export default function Login({ busy, googleSignIn, onLogin }) {
       </aside>
       <section className="login-card" aria-labelledby="login-title">
         <div className="login-form-icon"><KeyRound size={21} /></div>
-        <h1 id="login-title">Sign in</h1>
-        <p className="login-description">Choose how you’d like to access your workspace.</p>
+        <h1 id="login-title">{creating ? 'Create an account' : 'Sign in'}</h1>
+        <p className="login-description">{creating ? 'Choose a username and password for your workspace.' : 'Access your chat and usage analytics.'}</p>
         {busy ? <p role="status">Checking your session…</p> : <>
-          {googleSignIn && <>
+          {!creating && googleSignIn && <>
             <a className="login-google" href={googleSignIn}><span className="google-mark" aria-hidden="true">G</span> Continue with Google <ArrowRight size={17} /></a>
-            <div className="login-divider">or use a gateway API key</div>
+            <div className="login-divider">or sign in with your username</div>
           </>}
           <form className="login-form" onSubmit={login}>
+            <label>Username<input required autoComplete="username" minLength={3} maxLength={32} pattern="[A-Za-z0-9_]+" spellCheck={false} autoCapitalize="none" value={username} onChange={(event) => setUsername(event.target.value)} /></label>
+            {creating && <p className="field-hint">3–32 letters, numbers, or underscores.</p>}
             <div className="key-field">
-              <label htmlFor="gateway-api-key">Gateway API key</label>
+              <label htmlFor="account-password">Password</label>
               <div className="key-input">
-                <input id="gateway-api-key" type={showKey ? 'text' : 'password'} required autoComplete="off" spellCheck={false} autoCapitalize="none" placeholder="gw_…" value={apiKey} onChange={(event) => setApiKey(event.target.value)} />
-                <button type="button" className="key-visibility" aria-label={showKey ? 'Hide API key' : 'Show API key'} onClick={() => setShowKey(!showKey)}>{showKey ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+                <input id="account-password" type={showPassword ? 'text' : 'password'} required minLength={12} maxLength={128} autoComplete={creating ? 'new-password' : 'current-password'} spellCheck={false} autoCapitalize="none" value={password} onChange={(event) => setPassword(event.target.value)} />
+                <button type="button" className="key-visibility" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
               </div>
+              {creating && <p className="field-hint">Use at least 12 characters.</p>}
             </div>
-            <details>
-              <summary>Use a different gateway URL</summary>
-              <label>Gateway URL<input type="url" required value={gateway} onChange={(event) => setGateway(event.target.value)} /></label>
-            </details>
+            {creating && <label>Confirm password<input type={showPassword ? 'text' : 'password'} required autoComplete="new-password" maxLength={128} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>}
             {error && <p className="chat-error" role="alert">{error}</p>}
-            <button type="submit" className="login-submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in with API key'} <ArrowRight size={17} /></button>
+            <button type="submit" className="login-submit" disabled={pending}>{pending ? (creating ? 'Creating account…' : 'Signing in…') : (creating ? 'Create account' : 'Sign in')} <ArrowRight size={17} /></button>
           </form>
+          <p className="account-switch">{creating ? 'Already have an account?' : 'New to the gateway?'} <a href={creating ? '/' : '/create-account'}>{creating ? 'Sign in' : 'Create an account'}</a></p>
         </>}
       </section>
     </main>

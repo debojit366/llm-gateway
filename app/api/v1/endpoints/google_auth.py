@@ -10,8 +10,8 @@ from fastapi.responses import RedirectResponse
 
 from app.core.config import settings
 from app.core.web_session import (
-    SESSION_COOKIE, SESSION_PATH, SESSION_TTL, create_session, frontend_origin,
-    require_frontend_origin, revoke_session, session_store, session_user_id,
+    SESSION_COOKIE, SESSION_PATH, frontend_origin, require_frontend_origin,
+    revoke_session, session_store, session_user_id, set_session_cookie,
 )
 from app.db.mongo import db_helper
 
@@ -121,10 +121,6 @@ async def finish_google(request: Request, state: str = "", code: str = ""):
     )
     if not user["is_active"]:
         return response
-    token = await create_session(user_id, request.cookies.get(SESSION_COOKIE))
     response.headers["location"] = f"{origin}/"
-    response.set_cookie(
-        SESSION_COOKIE, token, max_age=SESSION_TTL, path=SESSION_PATH,
-        httponly=True, secure=origin.startswith("https://"), samesite="lax",
-    )
+    await set_session_cookie(request, response, user_id, secure=origin.startswith("https://"))
     return response

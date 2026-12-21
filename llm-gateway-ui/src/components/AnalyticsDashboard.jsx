@@ -6,7 +6,7 @@ const ranges = [['today', 'Today'], ['7days', '7 days'], ['30days', '30 days'], 
 const number = new Intl.NumberFormat();
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 8 });
 
-export default function AnalyticsDashboard({ baseUrl, apiKey }) {
+export default function AnalyticsDashboard() {
   const [range, setRange] = useState('today');
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
@@ -20,9 +20,7 @@ export default function AnalyticsDashboard({ baseUrl, apiKey }) {
 
     async function refresh() {
       try {
-        const response = await fetch(baseUrl + '/api/v1/analytics/dashboard?range_param=' + range, {
-          headers: apiKey ? { 'X-API-Key': apiKey } : {},
-          credentials: apiKey ? 'omit' : 'same-origin',
+        const response = await fetch('/api/v1/analytics/dashboard?range_param=' + range, {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error('Could not load analytics (HTTP ' + response.status + ').');
@@ -42,7 +40,7 @@ export default function AnalyticsDashboard({ baseUrl, apiKey }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [range, attempt, baseUrl, apiKey]);
+  }, [range, attempt]);
 
   const summary = data?.summary || {};
   const metrics = [

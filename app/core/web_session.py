@@ -1,7 +1,7 @@
 import secrets
 from urllib.parse import urlsplit
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, Response
 from redis.asyncio import Redis
 
 from app.core.config import settings
@@ -16,9 +16,22 @@ def frontend_origin() -> str:
     return f"{uri.scheme}://{uri.netloc}"
 
 
-def require_frontend_origin(request: Request) -> None:
-    if request.headers.get("origin") != frontend_origin():
-        raise HTTPException(status_code=403, detail="Invalid request origin")
+def require_frontend_origin(request: Request) -> str:
+    origin = request.headers.get("origin")
+    if origin == frontend_origin():
+        return origin
+    if origin in {"http://127.0.0.1:5173", "http://localhost:5173"}:
+        if request.headers.get("host") == urlsplit(origin).netloc:
+            return origin
+    raise HTTPException(status_code=403, detail="Invalid request origin")
+
+
+async def set_session_cookie(request: Request, response: Response, user_id: str, *, secure: bool) -> None:
+    token = await create_session(user_id, request.cookies.get(SESSION_COOKIE))
+    response.set_cookie(
+        SESSION_COOKIE, token, max_age=SESSION_TTL, path=SESSION_PATH,
+        httponly=True, secure=secure, samesite="lax",
+    )
 
 
 def session_store() -> Redis:

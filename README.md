@@ -11,14 +11,18 @@ matching and Qdrant semantic matching with embeddings through OpenRouter. Each c
 ## Run locally
 
 In the root `.env` file, set `OPENROUTER_API_KEY`. Run `docker compose up --build`.
-The gateway listens on port 8000. Run `npm install` and `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort` from `llm-gateway-ui`, then open [the login page](http://127.0.0.1:5173/). Sign in with an existing gateway API key or configure Google sign-in below.
+The gateway listens on port 8000. Run `npm install` and `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort` from `llm-gateway-ui`, then open [the login page](http://127.0.0.1:5173/). Create an account with a username and password or configure Google sign-in below.
+
+## API keys
+
+After signing in, open **API keys** to create a key for scripts and apps. Copy it when it appears and send it in the `X-API-KEY` header. Each account can have one active key. Revoke it before creating a replacement. Browser and API requests made under the same account share usage history and account limits. Existing API keys continue to work through the API.
 
 ## Google sign-in
 
 1. Configure Branding and Audience in [Google Auth Platform](https://console.cloud.google.com/auth/overview). If your audience is External and the app is in Testing, add the Google accounts that should be able to sign in as test users.
 2. Create an OAuth client of type **Web application**. Add `http://127.0.0.1:5173/api/v1/auth/google/callback` under **Authorized redirect URIs**. The server-side flow does not require an Authorized JavaScript origin.
 3. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` in the root `.env`. Keep the client secret in the backend environment. Run `docker compose up -d --force-recreate gateway` to apply the settings.
-4. Open the login page and select **Continue with Google**. Google sign-in creates its own gateway account. To see history associated with an existing API key, sign in with that key.
+4. Open the login page and select **Continue with Google**. Google and username/password sign-ins create separate accounts, each with its own usage history. Username/password accounts do not currently have a password reset flow.
 
 For an HTTPS deployment, use the public frontend origin in `GOOGLE_REDIRECT_URI`, keep the `/api/v1/auth/google/callback` path, and add that exact URI to the Google client. The frontend host must proxy the auth, chat, and analytics routes to the gateway, as the Vite dev and preview servers do locally.
 
@@ -35,10 +39,8 @@ Run the 15-prompt decision benchmark with `docker compose exec -T gateway python
 ## Public demo
 
 Open [the public gateway UI](https://absolve-daylong-deniable.ngrok-free.dev)
-and sign in with an existing gateway API key. The gateway URL
-is filled in automatically. The tunnel forwards sign-in, chat, analytics, and health
-requests to FastAPI on the host PC. To create a key, the host operator can use
-`POST /api/v1/auth/register` in the [local API docs](http://localhost:8000/docs).
+and create an account or sign in. The tunnel forwards sign-in, API key management,
+chat, analytics, and health requests to FastAPI on the host PC.
 
 The frontend, FastAPI, Redis, MongoDB, and Qdrant run on the host PC. The link
 is available while the PC is awake and online and Docker, the frontend server,
