@@ -55,7 +55,7 @@ async def compare_models(client: httpx.AsyncClient):
 
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--compare", action="store_true", help="Generate replies from Nemotron and Gemma for the five harder prompts.")
+    parser.add_argument("--compare", action="store_true", help="Compare the default and evaluation models on the five harder prompts.")
     args = parser.parse_args()
     if args.compare:
         async with httpx.AsyncClient() as client:

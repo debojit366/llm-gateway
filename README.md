@@ -34,7 +34,7 @@ Set `ROUTING_METHOD=mf` to use the published [RouteLLM matrix-factorization chec
 
 Set `ROUTING_MODE=live` to use the selected model or `off` to disable routing. A pre-stream provider failure such as a rate limit on LFM3 retries once on Nemotron. Chat responses expose the selected and serving models in `X-Gateway-Routing`; MongoDB usage records include the decision. The Redis and Qdrant cache keys are scoped to the serving model.
 
-Run the 15-prompt decision benchmark with `docker compose exec -T gateway python -m app.routing_benchmark`. It reports the evaluation target, selection, score when available, and planned serving model. It makes no chat completions. Add `--compare` to generate Nemotron and Gemma replies for the five harder prompts and record outcomes and latency for review. Gemma is excluded from live selection while it is being evaluated.
+Run the 15-prompt decision benchmark with `docker compose exec -T gateway python -m app.routing_benchmark`. It reports the evaluation target, selection, score when available, and planned serving model. It makes no chat completions. Add `--compare` to compare Nemotron and Recursive Flint v1.1 Free (`recursive/flint-v1.1:free`) on the five harder prompts and record outcomes and latency for review. Flint is an evaluation candidate.
 
 ## Public demo
 

@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     ROUTING_METHOD: Literal["rules", "mf"] = "rules"
     ROUTING_THRESHOLD: float = Field(default=0.5, ge=0, le=1)
     ROUTING_LIGHT_MODEL: ClassVar[str] = "liquid/lfm-3-1.7b:free"
-    ROUTING_EVAL_MODEL: ClassVar[str] = "google/gemma-4-26b-a4b-it:free"
+    ROUTING_EVAL_MODEL: ClassVar[str] = "recursive/flint-v1.1:free"
 
     @property
     def cache_namespace(self) -> str:
