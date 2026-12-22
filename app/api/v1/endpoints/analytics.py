@@ -1,18 +1,18 @@
 from app.core.config import settings
-from fastapi import APIRouter, Query, HTTPException, Depends
+from fastapi import APIRouter, Query, HTTPException, Depends, Request
 from app.db.mongo import db_helper
 from app.core.security import verify_api_key
-from app.db.qdrant_client import qdrant_client, COLLECTION_NAME
+from app.db.pinecone_client import pinecone_enabled, pinecone_post
 from datetime import datetime, timedelta, time
 from bson import ObjectId
 import traceback
-import asyncio
 
 router = APIRouter()
 
 
 @router.get("/dashboard")
 async def get_dashboard(
+    request: Request,
     range_param: str = Query("all"),
     current_user: dict = Depends(verify_api_key)
 ):
@@ -50,17 +50,20 @@ async def get_dashboard(
         hit_rate = round((total_hits * 100 / total_requests), 2) if total_requests else 0.0
 
         # Include the caches for both models that can serve chat.
-        try:
-            loop = asyncio.get_running_loop()
-            collections = {COLLECTION_NAME, f"semantic_cache_{settings.model_cache_namespace(settings.ROUTING_LIGHT_MODEL)}"}
-            existing = await loop.run_in_executor(None, qdrant_client.get_collections)
-            cache_counts = await asyncio.gather(
-                *(loop.run_in_executor(None, qdrant_client.get_collection, collection.name)
-                  for collection in existing.collections if collection.name in collections)
-            )
-            total_cached_prompts = sum(info.points_count or 0 for info in cache_counts)
-        except Exception:
-            total_cached_prompts = 0
+        total_cached_prompts = 0
+        if pinecone_enabled():
+            try:
+                stats = await pinecone_post(request.app.state.http_client, "/describe_index_stats", {})
+                namespaces = stats.get("namespaces", {})
+                cache_names = {
+                    settings.cache_namespace,
+                    settings.model_cache_namespace(settings.ROUTING_LIGHT_MODEL),
+                }
+                total_cached_prompts = sum(
+                    namespaces.get(name, {}).get("vectorCount", 0) for name in cache_names
+                )
+            except Exception:
+                pass
 
         # Tokens & Cost saved
         savings_pipeline = [

@@ -29,8 +29,8 @@ class Settings(BaseSettings):
         # Both cache layers use this namespace to isolate responses by model.
         return "openrouter_v1_" + sha256(model.encode()).hexdigest()[:24]
     REDIS_URL: str = "redis://redis:6379/0"
-    QDRANT_URL: str = "http://qdrant:6333"
-    QDRANT_API_KEY: str = ""
+    PINECONE_INDEX_HOST: str = ""
+    PINECONE_API_KEY: str = ""
     AGENT_MODEL: str = ""
     AGENT_DATABASE_URL: str = ""
     AGENT_CARRIER_URL: str = ""

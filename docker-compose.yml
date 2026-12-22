@@ -19,7 +19,6 @@ services:
     depends_on:
       - redis    
       - mongodb
-      - qdrant
     restart: always
 
   agent-postgres:
@@ -48,21 +47,6 @@ services:
     volumes:
       - mongo_data:/data/db  
     restart: always
-    
-
-
-  qdrant:
-    image: qdrant/qdrant:latest
-    container_name: llm-gateway-qdrant
-    ports:
-      - "6333:6333"   
-      - "6334:6334" 
-    volumes:
-      - qdrant_data:/qdrant/storage
-    restart: always
-
-
 volumes:
   mongo_data:
-  qdrant_data:
   agent_postgres_data:

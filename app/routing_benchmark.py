@@ -19,7 +19,7 @@ PROMPTS = (
     ("Turn these notes into a checklist: confirm launch date, verify the logs, send the announcement.", "light"),
     ("Explain semantic caching to a junior developer using an example from an LLM gateway.", "default"),
     ("Explain why Google OAuth needs both a redirect URI and a state value.", "default"),
-    ("Compare Redis exact matching and Qdrant semantic matching for a chat gateway.", "default"),
+    ("Compare Redis exact matching and Pinecone semantic matching for a chat gateway.", "default"),
     ("Write a Python function that groups transactions by category and totals their amounts.", "default"),
     ("Explain when a frontend should retry an HTTP 429 and how to use Retry-After.", "default"),
     ("Diagnose why an SSE parser loses messages when a network chunk splits an event.", "compare"),

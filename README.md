@@ -6,12 +6,17 @@ Responses stream over SSE. Authenticate gateway requests with `X-API-KEY`.
 
 The gateway masks PII in chat messages, rate-limits requests using Redis, and
 stores analytics in MongoDB. Eligible single-message prompts use Redis exact
-matching and Qdrant semantic matching with embeddings through OpenRouter. Each chat model has its own cache namespace and collection. Historical analytics remain in MongoDB.
+matching and optional Pinecone semantic matching with embeddings through OpenRouter. Each chat model has its own cache namespace. Historical analytics remain in MongoDB.
 
 ## Run locally
 
 In the root `.env` file, set `OPENROUTER_API_KEY`. Run `docker compose up --build`.
 The gateway listens on port 8000. Run `npm install` and `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort` from `llm-gateway-ui`, then open [the login page](http://127.0.0.1:5173/). Create an account with a username and password or configure Google sign-in below.
+
+To enable semantic caching, create a Pinecone dense index with **768 dimensions**,
+the **cosine** metric, and your own vectors (**Bring your own vectors**). Set
+`PINECONE_INDEX_HOST` to the index host and `PINECONE_API_KEY` to a project key
+in the root `.env`. Redis exact matching works without these values.
 
 ## API keys
 
@@ -32,7 +37,7 @@ The default `ROUTING_MODE=shadow` logs which model the router selected while Nem
 
 Set `ROUTING_METHOD=mf` to use the published [RouteLLM matrix-factorization checkpoint](https://huggingface.co/routellm/mf_gpt4_augmented) and a score threshold (`ROUTING_THRESHOLD`, default `0.5`). This method downloads the pinned checkpoint on first use and sends eligible prompts, after PII masking, to [OpenRouter's billable embedding endpoint](https://openrouter.ai/openai/text-embedding-3-small). Higher thresholds send fewer requests to Nemotron. Calibrate on your prompts before enabling live routing.
 
-Set `ROUTING_MODE=live` to use the selected model or `off` to disable routing. A pre-stream provider failure such as a rate limit on LFM3 retries once on Nemotron. Chat responses expose the selected and serving models in `X-Gateway-Routing`; MongoDB usage records include the decision. The Redis and Qdrant cache keys are scoped to the serving model.
+Set `ROUTING_MODE=live` to use the selected model or `off` to disable routing. A pre-stream provider failure such as a rate limit on LFM3 retries once on Nemotron. Chat responses expose the selected and serving models in `X-Gateway-Routing`; MongoDB usage records include the decision. The Redis and Pinecone cache keys are scoped to the serving model.
 
 Run the 15-prompt decision benchmark with `docker compose exec -T gateway python -m app.routing_benchmark`. It reports the evaluation target, selection, score when available, and planned serving model. It makes no chat completions. Add `--compare` to compare Nemotron and Recursive Flint v1.1 Free (`recursive/flint-v1.1:free`) on the five harder prompts and record outcomes and latency for review. Flint is an evaluation candidate.
 
@@ -49,8 +54,8 @@ Enter these values in Render when prompted:
 - `MONGODB_URL` from MongoDB Atlas. Include the database name in the
   connection string, for example `/llm_gateway_db` before the query string.
   Allow the Render service's outbound IP ranges in Atlas Network Access.
-- `QDRANT_URL` and `QDRANT_API_KEY` from a Qdrant Cloud cluster. Use the
-  HTTPS endpoint.
+- `PINECONE_INDEX_HOST` and `PINECONE_API_KEY` from Pinecone. Use the host of
+  the 768-dimensional cosine index described above.
 
 Once deployed, open the assigned Render URL and check `/health`. For optional
 Google sign-in, set the Google client credentials in Render and register

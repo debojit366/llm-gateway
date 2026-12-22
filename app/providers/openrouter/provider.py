@@ -46,7 +46,7 @@ class OpenRouterProvider(BaseProvider):
         chunk_id = f"chatcmpl-{uuid.uuid4().hex[:12]}"
 
         if cacheable and last_prompt:
-            cached_text, score = await check_semantic_cache(last_prompt, model=model_name)
+            cached_text, score = await check_semantic_cache(last_prompt, model=model_name, client=http_client)
             if cached_text:
                 # Use the same SSE format for cached and upstream responses.
                 async def cached_streamer():
@@ -86,6 +86,7 @@ class OpenRouterProvider(BaseProvider):
                 cacheable=cacheable,
                 user_id=user_id,
                 client_ip=client_ip,
+                http_client=http_client,
                 routing=routing,
             ),
             status_code=upstream_response.status_code,

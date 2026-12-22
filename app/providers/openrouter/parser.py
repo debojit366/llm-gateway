@@ -13,6 +13,7 @@ class OpenRouterParser:
         cacheable,
         user_id,
         client_ip,
+        http_client,
         routing=None,
     ):
         full_text = ""
@@ -49,7 +50,9 @@ class OpenRouterParser:
             await upstream_response.aclose()
             # A disconnected or errored stream can contain partial text. Cache only completed streams.
             if complete and cacheable and last_prompt and full_text:
-                background_tasks.add_task(save_to_semantic_cache, last_prompt, full_text, model=model_name)
+                background_tasks.add_task(
+                    save_to_semantic_cache, last_prompt, full_text, model=model_name, client=http_client
+                )
             background_tasks.add_task(
                 save_request_analytics,
                 user_id, client_ip, model_name, last_prompt, False,
