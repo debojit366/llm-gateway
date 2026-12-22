@@ -45,12 +45,14 @@ Run the 15-prompt decision benchmark with `docker compose exec -T gateway python
 
 Connect this repository under **New → Blueprint** in the
 [Render dashboard](https://dashboard.render.com/). The Blueprint runs the
-built frontend and FastAPI on one HTTPS origin and provisions a private
-Render Key Value instance for sessions, rate limits, and caching.
+built frontend and FastAPI on one HTTPS origin and connects to Redis for
+sessions, rate limits, and caching.
 
 Enter these values in Render when prompted:
 
 - `OPENROUTER_API_KEY` for chat and embeddings.
+- `REDIS_URL` for an existing Redis instance. For Render Key Value in the
+  same workspace and Singapore region, use its Internal URL.
 - `MONGODB_URL` from MongoDB Atlas. Include the database name in the
   connection string, for example `/llm_gateway_db` before the query string.
   Allow the Render service's outbound IP ranges in Atlas Network Access.

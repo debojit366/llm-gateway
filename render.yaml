@@ -15,12 +15,4 @@ services:
       - key: PINECONE_API_KEY
         sync: false
       - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: llm-gateway-redis
-          property: connectionString
-  - type: keyvalue
-    name: llm-gateway-redis
-    plan: free
-    region: singapore
-    ipAllowList: []
+        sync: false
