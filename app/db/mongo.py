@@ -3,7 +3,8 @@
 import os
 from motor.motor_asyncio import AsyncIOMotorClient
 
-DEFAULT_MONGO_URL = "mongodb://mongodb:27017/llm_gateway_db"
+DEFAULT_MONGO_DATABASE = "llm_gateway_db"
+DEFAULT_MONGO_URL = f"mongodb://mongodb:27017/{DEFAULT_MONGO_DATABASE}"
 
 class MongoDB:
     client: AsyncIOMotorClient = None
@@ -18,7 +19,7 @@ async def connect_to_mongo():
         mongo_url,
         serverSelectionTimeoutMS=5000
     )
-    db_helper.db = db_helper.client.get_default_database()
+    db_helper.db = db_helper.client.get_default_database(default=DEFAULT_MONGO_DATABASE)
     print("✅ Async MongoDB Client Initialized Successfully!")
 
 async def close_mongo_connection():
