@@ -1,13 +1,9 @@
 import time
-import redis
 from fastapi import HTTPException
+from redis.asyncio import Redis
+from app.core.config import settings
 
-r = redis.Redis(
-    host="redis",
-    port=6379,
-    db=0,
-    decode_responses=True
-)
+r = Redis.from_url(settings.REDIS_URL, decode_responses=True)
 
 
 async def check_rate_limit(
@@ -39,7 +35,7 @@ async def check_rate_limit(
         window
     )
 
-    _, _, request_count, _ = pipe.execute()
+    _, _, request_count, _ = await pipe.execute()
 
     if request_count > limit:
         raise HTTPException(

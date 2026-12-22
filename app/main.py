@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 import httpx
 
 from app.agents.runtime import agent_runtime
@@ -67,3 +70,16 @@ app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])
 app.include_router(accounts.router, prefix="/api/v1/auth", tags=["Authentication"])
 app.include_router(google_auth.router, prefix="/api/v1/auth", tags=["Authentication"])
 app.include_router(agents.router, prefix="/api/v1/agents", tags=["Agents"])
+
+frontend = Path(__file__).resolve().parent.parent / "frontend"
+if (frontend / "index.html").is_file():
+    app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="frontend-assets")
+
+    @app.get("/", include_in_schema=False)
+    @app.get("/create-account", include_in_schema=False)
+    async def frontend_page():
+        return FileResponse(frontend / "index.html", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/favicon.svg", include_in_schema=False)
+    async def favicon():
+        return FileResponse(frontend / "favicon.svg")

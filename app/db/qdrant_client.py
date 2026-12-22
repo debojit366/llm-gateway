@@ -7,7 +7,7 @@ from app.core.config import settings
 COLLECTION_NAME = f"semantic_cache_{settings.cache_namespace}"
 VECTOR_SIZE = 768
 
-qdrant_client = QdrantClient(url=settings.QDRANT_URL)
+qdrant_client = QdrantClient(url=settings.QDRANT_URL, api_key=settings.QDRANT_API_KEY or None)
 
 existing_collections = [c.name for c in qdrant_client.get_collections().collections]
 if COLLECTION_NAME not in existing_collections:

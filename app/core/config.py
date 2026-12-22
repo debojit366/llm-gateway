@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from hashlib import sha256
+from os import getenv
 from typing import ClassVar, Literal
 
 from pydantic import Field
@@ -29,13 +30,17 @@ class Settings(BaseSettings):
         return "openrouter_v1_" + sha256(model.encode()).hexdigest()[:24]
     REDIS_URL: str = "redis://redis:6379/0"
     QDRANT_URL: str = "http://qdrant:6333"
+    QDRANT_API_KEY: str = ""
     AGENT_MODEL: str = ""
     AGENT_DATABASE_URL: str = ""
     AGENT_CARRIER_URL: str = ""
     AGENT_CARRIER_TOKEN: str = ""
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
-    GOOGLE_REDIRECT_URI: str = "http://127.0.0.1:5173/api/v1/auth/google/callback"
+    GOOGLE_REDIRECT_URI: str = (
+        f"{getenv('RENDER_EXTERNAL_URL', 'http://127.0.0.1:5173').rstrip('/')}"
+        "/api/v1/auth/google/callback"
+    )
 
 
 settings = Settings()

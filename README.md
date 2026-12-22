@@ -36,36 +36,32 @@ Set `ROUTING_MODE=live` to use the selected model or `off` to disable routing. A
 
 Run the 15-prompt decision benchmark with `docker compose exec -T gateway python -m app.routing_benchmark`. It reports the evaluation target, selection, score when available, and planned serving model. It makes no chat completions. Add `--compare` to compare Nemotron and Recursive Flint v1.1 Free (`recursive/flint-v1.1:free`) on the five harder prompts and record outcomes and latency for review. Flint is an evaluation candidate.
 
-## Public demo
+## Deploy on Render
 
-Open [the public gateway UI](https://absolve-daylong-deniable.ngrok-free.dev)
-and create an account or sign in. The tunnel forwards sign-in, API key management,
-chat, analytics, and health requests to FastAPI on the host PC.
+Connect this repository under **New → Blueprint** in the
+[Render dashboard](https://dashboard.render.com/). The Blueprint runs the
+built frontend and FastAPI on one HTTPS origin and provisions a private
+Render Key Value instance for sessions, rate limits, and caching.
 
-The frontend, FastAPI, Redis, MongoDB, and Qdrant run on the host PC. The link
-is available while the PC is awake and online and Docker, the frontend server,
-and ngrok are running. A locked screen is fine. See the
-[ngrok Free plan limits](https://ngrok.com/docs/pricing-limits/free-plan-limits)
-for usage quotas and the browser warning.
+Enter these values in Render when prompted:
 
-### Start the public demo on Windows
+- `OPENROUTER_API_KEY` for chat and embeddings.
+- `MONGODB_URL` from MongoDB Atlas. Include the database name in the
+  connection string, for example `/llm_gateway_db` before the query string.
+  Allow the Render service's outbound IP ranges in Atlas Network Access.
+- `QDRANT_URL` and `QDRANT_API_KEY` from a Qdrant Cloud cluster. Use the
+  HTTPS endpoint.
 
-Set up the root `.env` as for local development and configure an
-[ngrok agent authtoken](https://ngrok.com/docs/gateway/agent/authtokens).
-From the repository root in PowerShell, run:
+Once deployed, open the assigned Render URL and check `/health`. For optional
+Google sign-in, set the Google client credentials in Render and register
+`https://<render-host>/api/v1/auth/google/callback` in Google Cloud. When
+using a custom domain, also set `GOOGLE_REDIRECT_URI` to its full callback URL.
 
-```powershell
-docker compose up -d --build
-npm.cmd --prefix llm-gateway-ui ci
-npm.cmd --prefix llm-gateway-ui run build
-npm.cmd --prefix llm-gateway-ui run preview -- --host 127.0.0.1 --port 5174 --strictPort
-```
-
-In another terminal, start ngrok and share the HTTPS URL it prints:
-
-```powershell
-ngrok http http://127.0.0.1:5174 --host-header=127.0.0.1:5174 --inspect=false
-```
+New databases start empty. To keep existing users, keys, and analytics,
+restore a MongoDB backup into Atlas before directing users to the Render URL.
+The optional order-support agent needs a separate PostgreSQL database.
+[Render Free web services](https://render.com/docs/free) sleep after 15 minutes
+without traffic, and Free Key Value can lose sessions when it restarts.
 
 ## Order support agent
 
